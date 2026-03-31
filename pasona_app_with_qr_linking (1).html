@@ -1,0 +1,458 @@
+<div style="padding: 0; margin: 0; background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0f1629 100%); min-height: 800px; color: white; font-family: 'Courier New', monospace; border-radius: 12px; overflow: hidden; position: relative;">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    .app-container { width: 100%; min-height: 800px; display: flex; flex-direction: column; position: relative; }
+    
+    .screen { display: none; width: 100%; min-height: 800px; }
+    .screen.active { display: flex; flex-direction: column; }
+    
+    .top-bar { background: rgba(10, 14, 39, 0.95); border-bottom: 2px solid rgba(255, 140, 0, 0.4); padding: 1rem; text-align: center; }
+    .academy-title { font-size: 22px; font-weight: bold; color: #ff8c00; text-shadow: 0 0 15px rgba(255, 140, 0, 0.6); letter-spacing: 2px; margin: 0; }
+    .academy-subtitle { font-size: 11px; color: #00ff88; margin: 5px 0 0 0; }
+    
+    .player-info-banner { background: rgba(255, 140, 0, 0.08); border: 1px solid rgba(0, 255, 136, 0.3); padding: 0.8rem; margin: 1rem; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .player-name-display { font-size: 14px; font-weight: bold; color: #ff8c00; }
+    .player-photo-thumb { width: 50px; height: 50px; border-radius: 8px; background: rgba(0, 255, 136, 0.2); border: 2px solid rgba(0, 255, 136, 0.5); object-fit: cover; }
+    
+    .content-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; }
+    
+    .input-text { width: 100%; max-width: 400px; padding: 12px; margin: 10px 0; background: rgba(255, 140, 0, 0.1); border: 2px solid rgba(255, 140, 0, 0.3); color: white; border-radius: 5px; font-family: inherit; font-size: 14px; }
+    .input-text:focus { outline: none; border-color: #ff8c00; box-shadow: 0 0 10px rgba(255, 140, 0, 0.3); }
+    
+    .button-group { display: flex; gap: 10px; margin: 1.5rem 0; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 12px 25px; font-size: 14px; font-weight: bold; border-radius: 5px; cursor: pointer; border: none; font-family: inherit; transition: all 0.3s; }
+    .btn-primary { background: linear-gradient(135deg, #ff8c00, #ff6b00); color: white; }
+    .btn-primary:hover { box-shadow: 0 0 20px rgba(255, 140, 0, 0.6); transform: scale(1.05); }
+    .btn-secondary { background: rgba(0, 255, 136, 0.2); color: #00ff88; border: 2px solid rgba(0, 255, 136, 0.5); }
+    .btn-secondary:hover { background: rgba(0, 255, 136, 0.3); }
+    .btn-danger { background: rgba(255, 100, 100, 0.2); color: #ff6464; border: 2px solid rgba(255, 100, 100, 0.5); }
+    .btn-danger:hover { background: rgba(255, 100, 100, 0.3); }
+    
+    video { width: 100%; max-width: 400px; border-radius: 8px; border: 2px solid rgba(0, 255, 136, 0.5); margin: 1rem 0; background: black; }
+    canvas { display: none; }
+    
+    .countdown-display { font-size: 120px; font-weight: bold; color: #ff8c00; text-shadow: 0 0 30px rgba(255, 140, 0, 0.8); animation: pulse 1s infinite; text-align: center; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    .countdown-display.ready { color: #00ff88; }
+    
+    .timer-display { font-size: 80px; font-weight: bold; color: #ff8c00; text-shadow: 0 0 20px rgba(255, 140, 0, 0.8); text-align: center; margin: 1rem 0; font-family: 'Courier New', monospace; }
+    
+    .light-circle { width: 180px; height: 180px; border-radius: 50%; margin: 2rem auto; display: flex; align-items: center; justify-content: center; font-size: 60px; cursor: pointer; transition: all 0.2s; border: 3px solid rgba(255, 140, 0, 0.3); }
+    .light-circle.inactive { background: rgba(100, 100, 100, 0.2); }
+    .light-circle.active { background: radial-gradient(circle, #00ff88, #00cc6a); box-shadow: 0 0 40px rgba(0, 255, 136, 0.9), inset 0 0 20px rgba(0, 255, 136, 0.3); border-color: #00ff88; animation: pulse 0.3s; }
+    
+    .stat-box { background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.3); border-radius: 8px; padding: 1rem; margin: 0.5rem; text-align: center; }
+    .stat-label { font-size: 11px; color: #00ff88; margin: 0; }
+    .stat-value { font-size: 28px; font-weight: bold; color: #00ff88; margin: 8px 0 0 0; }
+    
+    .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; width: 100%; max-width: 500px; }
+    
+    .qr-container { background: white; padding: 1rem; border-radius: 8px; display: inline-block; margin: 1.5rem 0; }
+    
+    .photo-large { width: 150px; height: 150px; border-radius: 10px; border: 2px solid rgba(0, 255, 136, 0.5); object-fit: cover; margin: 1rem 0; }
+    
+    .url-input-section { background: rgba(255, 140, 0, 0.1); border: 1px solid rgba(255, 140, 0, 0.3); border-radius: 8px; padding: 1rem; margin: 1rem 0; max-width: 500px; font-size: 12px; }
+    .url-input-label { color: #00ff88; margin-bottom: 0.5rem; font-weight: bold; }
+    .url-input { width: 100%; padding: 8px; margin: 5px 0; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 140, 0, 0.5); color: white; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 11px; }
+    .url-input:focus { outline: none; border-color: #ff8c00; }
+    
+    .info-msg { background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.3); border-radius: 8px; padding: 1rem; margin: 1rem 0; font-size: 12px; color: #00ff88; line-height: 1.6; }
+  </style>
+
+  <div class="app-container">
+    <!-- HOME SCREEN -->
+    <div id="homeScreen" class="screen active">
+      <div class="top-bar">
+        <p class="academy-title">🏀 PASONA BASKETBALL ACADEMY</p>
+        <p class="academy-subtitle">ELITE REACTION TEST SYSTEM</p>
+      </div>
+
+      <div class="content-area">
+        <div style="text-align: center; max-width: 500px;">
+          <h1 style="font-size: 28px; color: #ff8c00; margin: 1rem 0;">⚡ ATHLETE PERFORMANCE TEST</h1>
+          
+          <div class="info-msg">
+            <strong>🔗 QR Code Setup:</strong><br>
+            Paste your Results Page URL below so QR codes link to athlete profiles
+          </div>
+
+          <div class="url-input-section">
+            <div class="url-input-label">📱 Results Page URL:</div>
+            <input type="text" id="resultsPageUrl" class="url-input" placeholder="https://your-hosted-page.com/athlete-results-profile.html" value="https://peaceful-lemon-abc123.netlify.app/athlete-results-profile.html">
+            <div style="font-size: 11px; color: #888; margin-top: 5px;">
+              Example: Copy from Netlify after uploading athlete-results-profile.html
+            </div>
+            <button class="btn btn-secondary" onclick="saveUrl();" style="margin-top: 10px; width: 100%;">✓ SAVE URL</button>
+          </div>
+
+          <div class="info-msg">
+            <strong>⚠ Important:</strong><br>
+            1. Host athlete-results-profile.html on Netlify<br>
+            2. Copy the link above<br>
+            3. Click SAVE URL<br>
+            4. Then QR codes will link to profiles!
+          </div>
+
+          <div style="margin-top: 2rem;">
+            <input type="text" id="playerName" class="input-text" placeholder="Enter athlete name" onkeypress="if(event.key==='Enter') goToCamera();">
+            <div class="button-group">
+              <button class="btn btn-primary" onclick="goToCamera();">NEXT → CAMERA</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAMERA SCREEN -->
+    <div id="cameraScreen" class="screen">
+      <div class="top-bar">
+        <p class="academy-title">🏀 PASONA BASKETBALL ACADEMY</p>
+        <p class="academy-subtitle">PHOTO CAPTURE</p>
+      </div>
+
+      <div class="player-info-banner">
+        <span class="player-name-display" id="cameraPlayerName">Athlete Name</span>
+        <span style="color: #00ff88; font-size: 12px;">Step 1/3</span>
+      </div>
+
+      <div class="content-area">
+        <video id="videoFeed" autoplay playsinline></video>
+        <canvas id="photoCanvas" width="640" height="480"></canvas>
+        
+        <div class="button-group">
+          <button class="btn btn-secondary" onclick="capturePhoto();">📸 CAPTURE PHOTO</button>
+        </div>
+
+        <div id="photoPreview" style="display: none; text-align: center;">
+          <img id="capturedPhoto" class="photo-large" src="" alt="Captured">
+          <div class="button-group">
+            <button class="btn btn-secondary" onclick="retakePhoto();">📸 RETAKE</button>
+            <button class="btn btn-primary" onclick="goToCountdown();">NEXT → START</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COUNTDOWN SCREEN -->
+    <div id="countdownScreen" class="screen">
+      <div class="top-bar">
+        <p class="academy-title">🏀 PASONA BASKETBALL ACADEMY</p>
+        <p class="academy-subtitle">GET READY</p>
+      </div>
+
+      <div class="player-info-banner">
+        <span class="player-name-display" id="countdownPlayerName">Athlete Name</span>
+        <img id="countdownPhoto" class="player-photo-thumb" src="" alt="Photo">
+      </div>
+
+      <div class="content-area">
+        <p style="color: #00ff88; font-size: 16px; margin-bottom: 2rem;">Preparing for test...</p>
+        <div class="countdown-display" id="countdownNumber">3</div>
+      </div>
+    </div>
+
+    <!-- TEST SCREEN -->
+    <div id="testScreen" class="screen">
+      <div class="top-bar">
+        <p class="academy-title">🏀 PASONA BASKETBALL ACADEMY</p>
+        <p class="academy-subtitle">REACTION TEST IN PROGRESS</p>
+      </div>
+
+      <div class="player-info-banner">
+        <span class="player-name-display" id="testPlayerName">Athlete Name</span>
+        <img id="testPhoto" class="player-photo-thumb" src="" alt="Photo">
+        <span style="color: #ff8c00; font-size: 14px; font-weight: bold;" id="testTimeRemain">60s</span>
+      </div>
+
+      <div class="content-area">
+        <div style="width: 100%; max-width: 500px;">
+          <div class="timer-display" id="timerDisplay">0:00</div>
+          
+          <div id="lightArea" class="light-circle inactive" onclick="handleLightClick();">
+            <span id="lightIcon">○</span>
+          </div>
+
+          <p style="text-align: center; color: #00ff88; font-size: 14px;" id="lightText">WAIT FOR GREEN LIGHT...</p>
+
+          <div class="stat-box" style="max-width: 400px;">
+            <p class="stat-label">REACTIONS DETECTED</p>
+            <p class="stat-value" id="reactionCount">0</p>
+          </div>
+
+          <button class="btn btn-danger" style="margin-top: 2rem;" onclick="stopTest();">⏹ STOP TEST</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS SCREEN -->
+    <div id="resultsScreen" class="screen">
+      <div class="top-bar">
+        <p class="academy-title">🏀 PASONA BASKETBALL ACADEMY</p>
+        <p class="academy-subtitle">TEST RESULTS</p>
+      </div>
+
+      <div class="player-info-banner">
+        <span class="player-name-display" id="resultsPlayerName">Athlete Name</span>
+        <img id="resultsPhoto" class="player-photo-thumb" src="" alt="Photo">
+      </div>
+
+      <div class="content-area">
+        <div style="width: 100%; max-width: 500px; text-align: center;">
+          <img id="resultsLargePhoto" class="photo-large" src="" alt="Photo">
+          <p style="font-size: 18px; font-weight: bold; color: #ff8c00; margin: 1rem 0;" id="resultsName">Athlete Name</p>
+
+          <div class="results-grid">
+            <div class="stat-box">
+              <p class="stat-label">TOTAL REACTIONS</p>
+              <p class="stat-value" id="resultReactions" style="color: #00ff88;">0</p>
+            </div>
+            <div class="stat-box">
+              <p class="stat-label">AVG TIME</p>
+              <p class="stat-value" id="resultAvg" style="color: #00c8ff;">0ms</p>
+            </div>
+            <div class="stat-box">
+              <p class="stat-label">BEST TIME</p>
+              <p class="stat-value" id="resultBest" style="color: #00ff00;">0ms</p>
+            </div>
+            <div class="stat-box">
+              <p class="stat-label">WORST TIME</p>
+              <p class="stat-value" id="resultWorst" style="color: #ff6464;">0ms</p>
+            </div>
+          </div>
+
+          <div style="background: rgba(255, 140, 0, 0.1); border: 2px solid rgba(255, 140, 0, 0.3); border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0;">
+            <p style="color: #ff8c00; font-size: 12px; margin-bottom: 1rem;">📱 SCAN WITH PHONE TO VIEW PROFILE</p>
+            <div class="qr-container" id="qrCodeContainer"></div>
+            <p style="color: #00ff88; font-size: 11px; margin-top: 1rem;" id="qrStatus">QR Code Ready</p>
+          </div>
+
+          <button class="btn btn-primary" onclick="resetTest();">🔄 NEW TEST</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    let state = {
+      screen: 'home',
+      playerName: '',
+      playerImage: null,
+      testRunning: false,
+      testTime: 60,
+      lightActive: false,
+      lightStartTime: null,
+      reactions: [],
+      countdownValue: 3,
+      elapsedTime: 0,
+      resultsPageUrl: localStorage.getItem('resultsPageUrl') || 'https://peaceful-lemon-abc123.netlify.app/athlete-results-profile.html'
+    };
+
+    function saveUrl() {
+      const url = document.getElementById('resultsPageUrl').value.trim();
+      if (!url) {
+        alert('Please enter Results Page URL!');
+        return;
+      }
+      state.resultsPageUrl = url;
+      localStorage.setItem('resultsPageUrl', url);
+      alert('✓ URL Saved! QR codes will now link to your results page.');
+    }
+
+    function showScreen(screenName) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenName + 'Screen').classList.add('active');
+      state.screen = screenName;
+    }
+
+    function goToCamera() {
+      const name = document.getElementById('playerName').value.trim();
+      if (!name) {
+        alert('Please enter athlete name!');
+        return;
+      }
+      state.playerName = name;
+      document.getElementById('cameraPlayerName').textContent = name;
+      showScreen('camera');
+      initCamera();
+    }
+
+    function initCamera() {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+        .then(stream => { document.getElementById('videoFeed').srcObject = stream; })
+        .catch(err => alert('Camera access required!'));
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('videoFeed');
+      const canvas = document.getElementById('photoCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      state.playerImage = canvas.toDataURL('image/jpeg');
+      document.getElementById('capturedPhoto').src = state.playerImage;
+      document.getElementById('photoPreview').style.display = 'block';
+    }
+
+    function retakePhoto() {
+      document.getElementById('photoPreview').style.display = 'none';
+    }
+
+    function goToCountdown() {
+      document.getElementById('countdownPlayerName').textContent = state.playerName;
+      document.getElementById('countdownPhoto').src = state.playerImage;
+      showScreen('countdown');
+      startCountdown();
+    }
+
+    function startCountdown() {
+      state.countdownValue = 3;
+      updateCountdown();
+    }
+
+    function updateCountdown() {
+      const elem = document.getElementById('countdownNumber');
+      if (state.countdownValue > 0) {
+        elem.textContent = state.countdownValue;
+        elem.classList.remove('ready');
+        state.countdownValue--;
+        setTimeout(updateCountdown, 1000);
+      } else {
+        elem.textContent = 'GO!';
+        elem.classList.add('ready');
+        setTimeout(() => startTestPhase(), 800);
+      }
+    }
+
+    function startTestPhase() {
+      document.getElementById('testPlayerName').textContent = state.playerName;
+      document.getElementById('testPhoto').src = state.playerImage;
+      showScreen('test');
+      state.testRunning = true;
+      state.testTime = 60;
+      state.elapsedTime = 0;
+      state.reactions = [];
+      document.getElementById('reactionCount').textContent = '0';
+      runTest();
+      triggerLight();
+    }
+
+    function runTest() {
+      if (state.testRunning && state.testTime > 0) {
+        state.elapsedTime++;
+        state.testTime--;
+        const mins = Math.floor(state.elapsedTime / 60);
+        const secs = state.elapsedTime % 60;
+        document.getElementById('timerDisplay').textContent = mins + ':' + (secs < 10 ? '0' : '') + secs;
+        document.getElementById('testTimeRemain').textContent = state.testTime + 's';
+        setTimeout(runTest, 1000);
+      }
+    }
+
+    function triggerLight() {
+      if (!state.testRunning) return;
+      const delay = Math.random() * 2000 + 1000;
+      setTimeout(() => {
+        if (state.testRunning) {
+          state.lightActive = true;
+          state.lightStartTime = Date.now();
+          updateLightUI();
+          triggerLight();
+        }
+      }, delay);
+    }
+
+    function updateLightUI() {
+      const light = document.getElementById('lightArea');
+      const text = document.getElementById('lightText');
+      const icon = document.getElementById('lightIcon');
+      if (state.lightActive) {
+        light.className = 'light-circle active';
+        icon.textContent = '⚡';
+        text.textContent = 'TAP NOW!';
+        text.style.color = '#00ff88';
+      } else {
+        light.className = 'light-circle inactive';
+        icon.textContent = '○';
+        text.textContent = 'WAIT FOR GREEN LIGHT...';
+        text.style.color = '#888';
+      }
+    }
+
+    function handleLightClick() {
+      if (!state.lightActive || !state.lightStartTime) return;
+      const rt = Date.now() - state.lightStartTime;
+      state.reactions.push(rt);
+      document.getElementById('reactionCount').textContent = state.reactions.length;
+      state.lightActive = false;
+      updateLightUI();
+    }
+
+    function stopTest() {
+      state.testRunning = false;
+      showResults();
+    }
+
+    function showResults() {
+      const avg = state.reactions.length > 0 ? Math.round(state.reactions.reduce((a, b) => a + b) / state.reactions.length) : 0;
+      const best = state.reactions.length > 0 ? Math.min(...state.reactions) : 0;
+      const worst = state.reactions.length > 0 ? Math.max(...state.reactions) : 0;
+
+      document.getElementById('resultsPlayerName').textContent = state.playerName;
+      document.getElementById('resultsLargePhoto').src = state.playerImage;
+      document.getElementById('resultsPhoto').src = state.playerImage;
+      document.getElementById('resultsName').textContent = state.playerName;
+      document.getElementById('resultReactions').textContent = state.reactions.length;
+      document.getElementById('resultAvg').textContent = avg + 'ms';
+      document.getElementById('resultBest').textContent = best + 'ms';
+      document.getElementById('resultWorst').textContent = worst + 'ms';
+
+      showScreen('results');
+      generateQRCode(state.playerName, avg, best, worst, state.reactions.length);
+    }
+
+    function generateQRCode(name, avg, best, worst, count) {
+      const resultsPage = state.resultsPageUrl;
+      const qrUrl = resultsPage + '?name=' + encodeURIComponent(name) + 
+                    '&avg=' + avg + 
+                    '&best=' + best + 
+                    '&worst=' + worst + 
+                    '&reactions=' + count;
+      
+      const container = document.getElementById('qrCodeContainer');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: qrUrl,
+        width: 200,
+        height: 200,
+        colorDark: '#000',
+        colorLight: '#fff'
+      });
+
+      const statusMsg = document.getElementById('qrStatus');
+      if (state.resultsPageUrl.includes('https://')) {
+        statusMsg.textContent = '✓ QR Code Links to: ' + state.resultsPageUrl.split('/').pop();
+      } else {
+        statusMsg.textContent = '⚠ Set Results URL on Home Page for QR linking';
+      }
+    }
+
+    function resetTest() {
+      document.getElementById('playerName').value = '';
+      state.playerName = '';
+      state.playerImage = null;
+      state.reactions = [];
+      state.countdownValue = 3;
+      state.elapsedTime = 0;
+      showScreen('home');
+    }
+
+    // Load saved URL on startup
+    window.addEventListener('load', function() {
+      const savedUrl = localStorage.getItem('resultsPageUrl');
+      if (savedUrl) {
+        document.getElementById('resultsPageUrl').value = savedUrl;
+        state.resultsPageUrl = savedUrl;
+      }
+    });
+  </script>
+</div>
